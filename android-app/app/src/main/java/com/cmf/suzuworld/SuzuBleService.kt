@@ -372,11 +372,11 @@ class SuzuBleService : Service(), SensorEventListener {
                 WorldEngine.syncWithServer(this, deltaMkcal, stepsDelta, bpm)
             }
             val s = WorldEngine.state.value
-            updateNotification("Suzu • ¤${s.coins} • ${s.todayKcal} kcal (${if (bpm > 0) "$bpm BPM" else "Active"})")
+            updateNotification("Suzu • ¤${s.suzuPurseFmt} • ${s.todayKcal} kcal (${if (bpm > 0) "$bpm BPM" else "Active"})")
             val reply = "S1S,$seq,${s.coins},${s.todayKcal},${s.worldTier},${s.multX100},${s.cpsX10}"
             sendAppPacket(slot, reply.toByteArray(Charsets.US_ASCII))
             if (deltaMkcal >= 1000) {
-                WorldEngine.log("Watch synced +${deltaMkcal / 1000} kcal ($bpm BPM) -> ¤${s.coins}")
+                WorldEngine.log("Watch synced +${deltaMkcal / 1000} kcal ($bpm BPM) -> ¤${s.suzuPurseFmt}")
             }
         } else if (text.startsWith("S1T,")) {
             val p = text.removePrefix("S1T,").split(",")

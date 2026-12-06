@@ -73,6 +73,17 @@ fn draw_centred(s: &mut impl Surface, cx: i32, y: i32, text: &str, col: u16) {
     let _ = font::draw(s, cx - w / 2, y, text, col);
 }
 
+fn write_compact_u32(out: &mut FmtBuf<24>, v: u32) {
+    use core::fmt::Write;
+    if v >= 1_000_000 {
+        let _ = write!(out, "{}.{}M", v / 1_000_000, (v % 1_000_000) / 100_000);
+    } else if v >= 10_000 {
+        let _ = write!(out, "{}.{}K", v / 1_000, (v % 1_000) / 100);
+    } else {
+        let _ = write!(out, "{}", v);
+    }
+}
+
 fn draw_heart_icon(s: &mut impl Surface, cx: i32, cy: i32, col: u16) {
     s.rect(cx - 5, cy - 3, 4, 3, col);
     s.rect(cx + 2, cy - 3, 4, 3, col);
@@ -122,19 +133,21 @@ pub fn render_frame(s: &mut impl Surface, g: &SuzuGame, full_redraw: bool) {
         }
         let _ = font::draw(s, 120, 39, hr_txt.as_str(), 0xFFFF);
 
-        // Right Pill: Suzu's Purse ($)
+        // Right Pill: Suzu's Purse ($) with compact K/M formatting
         fast_pill(s, 236, 35, 138, 26, 13, pill_bg);
         let mut coin_txt = FmtBuf::<24>::new();
-        let _ = write!(coin_txt, "SUZU ${}", g.coins);
+        let _ = write!(coin_txt, "SUZU $");
+        write_compact_u32(&mut coin_txt, g.coins);
         draw_centred(s, 305, 39, coin_txt.as_str(), Rgb(0xFF, 0xD1, 0x66).rgb565());
 
         // Calorie + Multiplier Row (`y = 66..90`)
         let mut kcal_txt = FmtBuf::<36>::new();
-        let cpk = g.coins_per_kcal();
+        let mut cpk_buf = FmtBuf::<24>::new();
+        write_compact_u32(&mut cpk_buf, g.coins_per_kcal());
         if g.hype_secs > 0 {
-            let _ = write!(kcal_txt, "{} kcal  +${}/cal HYPE!", g.today_kcal, cpk);
+            let _ = write!(kcal_txt, "{} kcal +${}/c HYPE!", g.today_kcal, cpk_buf.as_str());
         } else {
-            let _ = write!(kcal_txt, "{} kcal   +${}/kcal", g.today_kcal, cpk);
+            let _ = write!(kcal_txt, "{} kcal  +${}/kcal", g.today_kcal, cpk_buf.as_str());
         }
         draw_centred(s, C, 64, kcal_txt.as_str(), Rgb(0xCB, 0xD5, 0xE1).rgb565());
 
@@ -162,7 +175,7 @@ pub fn render_frame(s: &mut impl Surface, g: &SuzuGame, full_redraw: bool) {
         s.rect(sx, sy, 3, 3, col);
     }
 
-    // Tier 6 Sky Castle Spire silhouette behind island
+    // Tier 6+: Sky Castle Spire silhouette behind island
     if g.world_tier >= 6 {
         let gold = Rgb(0xFB, 0xBF, 0x24).rgb565();
         let spire = Rgb(0x31, 0x2E, 0x81).rgb565();
@@ -171,6 +184,18 @@ pub fn render_frame(s: &mut impl Surface, g: &SuzuGame, full_redraw: bool) {
         s.rect(231, 96, 4, 10, gold);
         s.rect(225, 124, 4, 6, gold);
         s.rect(237, 124, 4, 6, gold);
+    }
+    // Tier 7+: Cruising Sky-Whale Airship in upper sky!
+    if g.world_tier >= 7 {
+        let ship_x = 128 + (((g.frame as i32) * 2) % 210);
+        fast_pill(s, ship_x - 16, 118, 32, 11, 5, Rgb(0xF4, 0x3F, 0x5E).rgb565());
+        s.rect(ship_x - 14, 122, 28, 2, Rgb(0xFD, 0xE0, 0x47).rgb565());
+        s.rect(ship_x - 7, 130, 14, 5, Rgb(0x33, 0x41, 0x55).rgb565());
+    }
+    // Tier 18+: Golden Starforge / Dyson Halo Sun!
+    if g.world_tier >= 18 {
+        fast_circle(s, 342, 122, 11, Rgb(0xFE, 0xF0, 0x8A).rgb565());
+        s.rect(326, 121, 33, 2, Rgb(0xFB, 0xBF, 0x24).rgb565());
     }
 
     // Floating Cyber-Island Platform (`y = 256..288`)

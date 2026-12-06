@@ -12,7 +12,7 @@ pub const BTN_CENTRES: [(i32, i32); 3] = [(134, 358), (233, 358), (332, 358)];
 pub const BTN_W: i32 = 84;
 pub const BTN_H: i32 = 40;
 
-pub const TIER_NAMES: [&str; 7] = [
+pub const TIER_NAMES: [&str; 22] = [
     "CYBER LOFT",
     "RAMEN STALL",
     "NEON GARDEN",
@@ -20,6 +20,21 @@ pub const TIER_NAMES: [&str; 7] = [
     "ONSEN BATH",
     "OBSERVATORY",
     "SKY CASTLE",
+    "AIRSHIP DOCK",
+    "CAT CAFE",
+    "IDOL STAGE",
+    "MECHA BAY",
+    "BIODOME",
+    "SKY MONORAIL",
+    "ZERO-G DOJO",
+    "HOLO LIBRARY",
+    "AURORA SPIRE",
+    "LUNAR PALACE",
+    "CLOCK TOWER",
+    "STAR FORGE",
+    "WORLD TREE",
+    "STAR BATH",
+    "DYSON HALO",
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -363,7 +378,7 @@ impl SuzuGame {
                 }
             }
             if let Some(t) = parts.next().and_then(|v| v.parse::<u8>().ok()) {
-                let capped = t.min(6);
+                let capped = t.min(21);
                 if capped > self.world_tier {
                     self.anim = AnimMode::HappyJump;
                     self.anim_ticks = 45;
@@ -415,7 +430,7 @@ impl SuzuGame {
         self.today_kcal = u32::from_le_bytes(raw[8..12].try_into().unwrap());
         self.frac_mkcal = u16::from_le_bytes(raw[12..14].try_into().unwrap()).min(999);
         self.pending_mkcal = u32::from_le_bytes(raw[14..18].try_into().unwrap());
-        self.world_tier = raw[18].min(6);
+        self.world_tier = raw[18].min(21);
         self.hr_on = raw[19] != 0;
         self.mult_x100 = u16::from_le_bytes(raw[20..22].try_into().unwrap()).max(100);
         self.cps_x10 = u16::from_le_bytes(raw[22..24].try_into().unwrap());

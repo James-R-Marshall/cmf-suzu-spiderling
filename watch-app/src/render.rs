@@ -122,10 +122,10 @@ pub fn render_frame(s: &mut impl Surface, g: &SuzuGame, full_redraw: bool) {
         }
         let _ = font::draw(s, 120, 39, hr_txt.as_str(), 0xFFFF);
 
-        // Right Pill: Suzu Coins ($)
+        // Right Pill: Suzu's Purse ($)
         fast_pill(s, 236, 35, 138, 26, 13, pill_bg);
         let mut coin_txt = FmtBuf::<24>::new();
-        let _ = write!(coin_txt, "$ {}", g.coins);
+        let _ = write!(coin_txt, "SUZU ${}", g.coins);
         draw_centred(s, 305, 39, coin_txt.as_str(), Rgb(0xFF, 0xD1, 0x66).rgb565());
 
         // Calorie + Multiplier Row (`y = 66..90`)

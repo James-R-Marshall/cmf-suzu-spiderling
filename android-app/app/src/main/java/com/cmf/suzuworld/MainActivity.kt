@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -28,14 +27,15 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var coinsTv: TextView
+    private lateinit var sparksTv: TextView
+    private lateinit var purseTv: TextView
     private lateinit var kcalTv: TextView
     private lateinit var rateTv: TextView
     private lateinit var suzuSpeechTv: TextView
     private lateinit var islandView: IslandCanvasView
     private lateinit var tabContent: LinearLayout
     private val tabButtons = mutableListOf<Button>()
-    private var currentTab = 0 // 0=Buildings, 1=Gear, 2=Suzu AI, 3=Watch & Sync
+    private var currentTab = 0 // 0=Upgrades (Player), 1=Suzu's World (AI-only), 2=Chat, 3=Watch
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,44 +54,55 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // 1. Sleek Top Telemetry Bar
+        // 1. Dual-Wallet Telemetry Header (⚡ Your Upgrade Sparks + ¤ Suzu's AI Purse)
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(px(16), px(14), px(16), px(10))
+            setPadding(px(15), px(12), px(15), px(8))
             gravity = Gravity.CENTER_VERTICAL
         }
-        coinsTv = TextView(this).apply {
-            textSize = 19f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#FFD166"))
+        val leftWallets = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
+        sparksTv = TextView(this).apply {
+            textSize = 16.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#38BDF8"))
+        }
+        purseTv = TextView(this).apply {
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#FFD166"))
+        }
+        leftWallets.addView(sparksTv)
+        leftWallets.addView(purseTv)
+
         val rightStats = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END
         }
         kcalTv = TextView(this).apply {
-            textSize = 13.5f
+            textSize = 13f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#F1F5F9"))
         }
         rateTv = TextView(this).apply {
             textSize = 11.5f
-            setTextColor(Color.parseColor("#38BDF8"))
+            setTextColor(Color.parseColor("#34D399"))
         }
         rightStats.addView(kcalTv)
         rightStats.addView(rateTv)
-        topBar.addView(coinsTv)
+        topBar.addView(leftWallets)
         topBar.addView(rightStats)
         root.addView(topBar)
 
         // 2. Hero Animated Floating Cyber-Island Canvas!
         islandView = IslandCanvasView(this) {
             val earned = WorldEngine.recordLocalBurn(this, 45, 0, 0)
-            val label = if (earned >= 0.9) "+¤${earned.toInt()}" else "+kcal!"
+            val label = if (earned >= 0.9) "+⚡${earned.toInt()}" else "+kcal!"
             islandView.spawnFloater(label)
         }.apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(228)).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(220)).apply {
                 setMargins(px(14), 0, px(14), px(8))
             }
             background = roundedBg("#0F172A", "#25324D", px(16))
@@ -101,12 +112,12 @@ class MainActivity : AppCompatActivity() {
 
         // 3. Suzu Live Speech Bubble Banner
         suzuSpeechTv = TextView(this).apply {
-            textSize = 13f
+            textSize = 12.8f
             setTextColor(Color.parseColor("#E2E8F0"))
-            setPadding(px(14), px(10), px(14), px(10))
+            setPadding(px(14), px(9), px(14), px(9))
             background = roundedBg("#131B2E", "#2D3B59", px(12))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(px(14), 0, px(14), px(10))
+                setMargins(px(14), 0, px(14), px(9))
             }
         }
         root.addView(suzuSpeechTv)
@@ -116,12 +127,12 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(px(14), 0, px(14), px(8))
         }
-        val labels = listOf("Island", "Gear", "Suzu AI", "Watch")
+        val labels = listOf("Upgrades", "Suzu World", "Chat", "Watch")
         labels.forEachIndexed { idx, title ->
             val b = Button(this).apply {
                 text = title
                 isAllCaps = false
-                textSize = 13f
+                textSize = 12.5f
                 layoutParams = LinearLayout.LayoutParams(0, px(38), 1f).apply {
                     if (idx > 0) leftMargin = px(6)
                 }
@@ -150,15 +161,20 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
         updateTabStyles()
 
-        // Observe World State
+        var prevTier = WorldEngine.state.value.worldTier
         lifecycleScope.launch {
             WorldEngine.state.collect { snap ->
                 islandView.snapshot = snap
-                coinsTv.text = "¤ ${snap.coins}"
+                if (snap.worldTier > prevTier) {
+                    prevTier = snap.worldTier
+                    islandView.spawnFloater("SUZU BUILT!")
+                }
+                sparksTv.text = "⚡ ${snap.playerSparks} Sparks (You)"
+                purseTv.text = "¤ ${snap.suzuPurse} Suzu's Purse"
                 val bpmPart = if (snap.bpm > 0) " • ♥ ${snap.bpm}" else ""
                 kcalTv.text = "${snap.todayKcal} kcal • ${snap.todaySteps} steps$bpmPart"
                 val od = if (snap.overdrive) " 🔥2.5x" else ""
-                rateTv.text = "+¤${snap.coinsPerKcal}/kcal • ${snap.cps} ¤/s$od"
+                rateTv.text = "+${snap.coinsPerKcal}/kcal • ${snap.cps}/s$od"
                 suzuSpeechTv.text = "Suzu: \"${snap.suzuNote}\""
                 if (currentTab == 0 || currentTab == 1) {
                     renderActiveTab()
@@ -166,11 +182,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 1 Hz Idle Coin Ticker while UI open
+        // Periodic Idle Tick + Tailscale World Refresh (picks up Suzu's background AI builds!)
         lifecycleScope.launch {
+            var sec = 0
             while (isActive) {
                 delay(1000L)
                 WorldEngine.tickIdle(this@MainActivity)
+                sec++
+                if (sec % 12 == 0) {
+                    WorldEngine.syncWithServer(this@MainActivity, 0, 0, 0)
+                }
             }
         }
 
@@ -202,28 +223,64 @@ class MainActivity : AppCompatActivity() {
     private fun renderActiveTab() {
         tabContent.removeAllViews()
         when (currentTab) {
-            0 -> renderBuildingsTab()
-            1 -> renderGearTab()
+            0 -> renderUpgradesShopTab()
+            1 -> renderSuzuWorldShowcaseTab()
             2 -> renderSuzuAiTab()
             3 -> renderWatchSyncTab()
         }
     }
 
-    private fun renderBuildingsTab() {
+    // TAB 0: Player Cookie-Clicker Upgrade Tree ONLY!
+    private fun renderUpgradesShopTab() {
         val dp = resources.displayMetrics.density
         fun px(v: Int) = (v * dp).toInt()
         val snap = WorldEngine.state.value
 
-        for (b in WorldEngine.BUILDINGS) {
-            val lv = snap.buildingLevels[b.id] ?: 0
-            val cost = WorldEngine.nextBuildingCost(b, lv)
-            val canBuy = snap.coins >= cost
+        // Optional Tip Banner to spoil Suzu
+        val tipBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(13), px(10), px(13), px(10))
+            background = roundedBg("#131D33", "#2A3F66", px(12))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = px(10)
+            }
+        }
+        tipBar.addView(TextView(this).apply {
+            text = "You buy Upgrades (⚡) to multiply calorie payouts. Suzu spends her Purse (¤) via AI!"
+            textSize = 11.8f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                rightMargin = px(8)
+            }
+        })
+        tipBar.addView(Button(this).apply {
+            text = "Tip ⚡25→¤25"
+            isAllCaps = false
+            textSize = 11.5f
+            isEnabled = snap.playerSparks >= 25
+            setTextColor(Color.WHITE)
+            background = roundedBg(if (snap.playerSparks >= 25) "#0284C7" else "#263147", "#38BDF8", px(9))
+            setOnClickListener {
+                lifecycleScope.launch {
+                    WorldEngine.buyUpgrade(this@MainActivity, "", giftToSuzu = 25)
+                        .onSuccess { islandView.spawnFloater("+¤25 GIFT!") }
+                }
+            }
+        })
+        tabContent.addView(tipBar)
+
+        for (u in WorldEngine.UPGRADES) {
+            val lv = snap.upgradeLevels[u.id] ?: 0
+            val maxed = lv >= u.maxLevel
+            val cost = WorldEngine.nextUpgradeCost(u, lv)
+            val canBuy = !maxed && snap.playerSparks >= cost
 
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(px(14), px(12), px(14), px(12))
-                background = roundedBg("#121828", "#222E47", px(13))
+                background = roundedBg("#121828", if (maxed) "#10B981" else "#222E47", px(13))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     bottomMargin = px(9)
                 }
@@ -234,35 +291,42 @@ class MainActivity : AppCompatActivity() {
                     rightMargin = px(10)
                 }
             }
-            val title = TextView(this).apply {
-                text = "${b.name}  •  Lv.$lv"
-                textSize = 14.5f
+            info.addView(TextView(this).apply {
+                text = "${u.name}  •  Lv.$lv/${u.maxLevel}"
+                textSize = 14.2f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-            }
-            val sub = TextView(this).apply {
-                text = "${b.desc}\n+${b.cps} ¤/s  •  +${b.kcalBonusPct}% Sparks/kcal"
+                setTextColor(if (maxed) Color.parseColor("#34D399") else Color.WHITE)
+            })
+            info.addView(TextView(this).apply {
+                text = u.desc
                 textSize = 11.8f
                 setTextColor(Color.parseColor("#94A3B8"))
-            }
-            info.addView(title)
-            info.addView(sub)
+            })
 
             val buyBtn = Button(this).apply {
-                text = "¤ $cost"
+                text = if (maxed) "MAX" else "⚡ $cost"
                 isAllCaps = false
                 isEnabled = canBuy
                 setTextColor(Color.WHITE)
-                background = roundedBg(if (canBuy) "#FF5A36" else "#263147", if (canBuy) "#FF7A5C" else "#334155", px(10))
+                background = roundedBg(
+                    when {
+                        maxed -> "#065F46"
+                        canBuy -> "#FF5A36"
+                        else -> "#263147"
+                    },
+                    if (canBuy) "#FF7A5C" else "#334155",
+                    px(10)
+                )
                 setOnClickListener {
                     lifecycleScope.launch {
-                        val res = WorldEngine.buyItem(this@MainActivity, "building", b.id)
-                        res.onSuccess {
-                            islandView.spawnFloater("UPGRADED!")
-                            renderActiveTab()
-                        }.onFailure {
-                            Toast.makeText(this@MainActivity, it.message, Toast.LENGTH_SHORT).show()
-                        }
+                        WorldEngine.buyUpgrade(this@MainActivity, u.id)
+                            .onSuccess {
+                                islandView.spawnFloater("UPGRADED!")
+                                renderActiveTab()
+                            }
+                            .onFailure {
+                                Toast.makeText(this@MainActivity, it.message, Toast.LENGTH_SHORT).show()
+                            }
                     }
                 }
             }
@@ -272,68 +336,120 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderGearTab() {
+    // TAB 1: Read-Only Showcase of What Suzu's AI Built + Suzu's AI Build Diary!
+    private fun renderSuzuWorldShowcaseTab() {
         val dp = resources.displayMetrics.density
         fun px(v: Int) = (v * dp).toInt()
         val snap = WorldEngine.state.value
 
-        for (u in WorldEngine.UPGRADES) {
-            val owned = snap.ownedUpgrades.contains(u.id)
-            val canBuy = !owned && snap.coins >= u.cost
+        val aiBtn = Button(this).apply {
+            text = "✨ Let Suzu Upgrade Her World via AI Now (Purse: ¤${snap.suzuPurse})"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            background = roundedBg("#7C3AED", "#A78BFA", px(12))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(46)).apply {
+                bottomMargin = px(12)
+            }
+            setOnClickListener { btn ->
+                btn.isEnabled = false
+                (btn as Button).text = "Suzu's AI is choosing what to build..."
+                lifecycleScope.launch {
+                    WorldEngine.triggerSuzuAiBuild(this@MainActivity)
+                        .onSuccess { msg ->
+                            islandView.spawnFloater("SUZU BUILT!")
+                            Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+                            renderActiveTab()
+                        }
+                        .onFailure { err ->
+                            Toast.makeText(this@MainActivity, err.message, Toast.LENGTH_LONG).show()
+                            renderActiveTab()
+                        }
+                }
+            }
+        }
+        tabContent.addView(aiBtn)
 
+        // Suzu's AI Build Diary
+        tabContent.addView(TextView(this).apply {
+            text = "Suzu's AI Build Diary"
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#FFD166"))
+            setPadding(px(2), 0, 0, px(6))
+        })
+
+        for (entry in snap.buildDiary.take(6)) {
+            val dCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(px(13), px(10), px(13), px(10))
+                background = roundedBg("#151C30", "#2E3D61", px(11))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = px(8)
+                }
+            }
+            dCard.addView(TextView(this).apply {
+                val costStr = if (entry.cost > 0) " (Spent ¤${entry.cost})" else ""
+                text = "[${entry.ts}] ${entry.title}$costStr"
+                textSize = 13f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#7DD3FC"))
+            })
+            dCard.addView(TextView(this).apply {
+                text = entry.reason
+                textSize = 12f
+                setTextColor(Color.parseColor("#E2E8F0"))
+                setPadding(0, px(2), 0, 0)
+            })
+            tabContent.addView(dCard)
+        }
+
+        // Sanctuary Structures Status (Read-Only — Managed by Suzu's AI!)
+        tabContent.addView(TextView(this).apply {
+            text = "Sanctuary Structures (Built by Suzu)"
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(px(2), px(8), 0, px(6))
+        })
+
+        for (b in WorldEngine.BUILDINGS) {
+            val lv = snap.buildingLevels[b.id] ?: 0
+            val nextCost = WorldEngine.nextBuildingCost(b, lv)
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(px(14), px(12), px(14), px(12))
-                background = roundedBg("#121828", if (owned) "#10B981" else "#222E47", px(13))
+                setPadding(px(14), px(11), px(14), px(11))
+                background = roundedBg("#121828", if (lv > 0) "#10B981" else "#222E47", px(12))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = px(9)
+                    bottomMargin = px(8)
                 }
             }
             val info = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    rightMargin = px(10)
+                    rightMargin = px(8)
                 }
             }
             info.addView(TextView(this).apply {
-                text = if (owned) "${u.name}  ✓ Equipped" else u.name
-                textSize = 14.5f
+                text = if (lv > 0) "${b.name}  •  Built Lv.$lv" else "${b.name}  •  Not built yet"
+                textSize = 13.8f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(if (owned) Color.parseColor("#34D399") else Color.WHITE)
+                setTextColor(if (lv > 0) Color.parseColor("#34D399") else Color.parseColor("#94A3B8"))
             })
             info.addView(TextView(this).apply {
-                text = u.desc
-                textSize = 12f
-                setTextColor(Color.parseColor("#94A3B8"))
+                text = "${b.desc} (+${b.cps}/s)"
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#64748B"))
             })
-
-            val action = Button(this).apply {
-                text = if (owned) "Owned" else "¤ ${u.cost}"
-                isAllCaps = false
-                isEnabled = canBuy
-                setTextColor(Color.WHITE)
-                background = roundedBg(
-                    when {
-                        owned -> "#065F46"
-                        canBuy -> "#0284C7"
-                        else -> "#263147"
-                    },
-                    "#334155",
-                    px(10)
-                )
-                setOnClickListener {
-                    lifecycleScope.launch {
-                        WorldEngine.buyItem(this@MainActivity, "upgrade", u.id)
-                            .onSuccess {
-                                islandView.spawnFloater("GEAR UP!")
-                                renderActiveTab()
-                            }
-                    }
-                }
+            val badge = TextView(this).apply {
+                text = "Suzu next:\n¤ $nextCost"
+                textSize = 11.5f
+                gravity = Gravity.END
+                setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+                setTextColor(if (snap.suzuPurse >= nextCost) Color.parseColor("#FFD166") else Color.parseColor("#64748B"))
             }
             card.addView(info)
-            card.addView(action)
+            card.addView(badge)
             tabContent.addView(card)
         }
     }
@@ -348,20 +464,20 @@ class MainActivity : AppCompatActivity() {
             background = roundedBg("#121828", "#25324D", px(14))
         }
         card.addView(TextView(this).apply {
-            text = "Chat with Suzu (Powered by Spider Mommy Spine)"
+            text = "Chat & Drop Hints to Suzu (Spider Mommy AI)"
             textSize = 15f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
         })
         card.addView(TextView(this).apply {
-            text = "Suzu knows your live calories, steps, heart rate, and everything you've built on her island!"
+            text = "Want Suzu to save up for the Onsen or Arcade next? Tell her here — her AI Architect remembers your wish when spending her Purse!"
             textSize = 12.2f
             setTextColor(Color.parseColor("#94A3B8"))
             setPadding(0, px(4), 0, px(12))
         })
 
         val input = EditText(this).apply {
-            hint = "Ask Suzu anything or request a workout challenge..."
+            hint = "e.g. Save up for the Retro Pixel Arcade next!"
             setHintTextColor(Color.parseColor("#64748B"))
             setTextColor(Color.WHITE)
             background = roundedBg("#090D18", "#293548", px(10))
@@ -374,7 +490,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, px(10), 0, 0)
         }
         val sendBtn = Button(this).apply {
-            text = "Talk to Suzu"
+            text = "Tell Suzu"
             isAllCaps = false
             setTextColor(Color.WHITE)
             background = roundedBg("#FF5A36", "#FF785A", px(10))
@@ -400,7 +516,7 @@ class MainActivity : AppCompatActivity() {
                 lifecycleScope.launch {
                     WorldEngine.askSuzuAi(
                         this@MainActivity,
-                        "Give me a fun 5-minute calorie-burning mini quest right now so we can afford our next island building!"
+                        "Give me a fun 5-minute calorie-burning mini quest right now so your Purse can afford your next island upgrade!"
                     )
                     islandView.spawnFloater("QUEST!")
                 }
@@ -496,7 +612,7 @@ class MainActivity : AppCompatActivity() {
         card.addView(row)
 
         val flashBtn = Button(this).apply {
-            text = "Install suzu.wp2app to Watch Slot over BLE"
+            text = "Install suzu.wp2app (v2) to Watch over BLE"
             isAllCaps = false
             setTextColor(Color.WHITE)
             background = roundedBg("#7C3AED", "#8B5CF6", px(10))

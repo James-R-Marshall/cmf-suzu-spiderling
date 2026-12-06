@@ -1,15 +1,11 @@
 # Suzu Sanctuary (`cmf-suzu-spiderling`)
 
-Cozy Cyber-Sanctuary **Calorie-Burning Cookie Clicker & AI Companion** for **CMF Watch Pro 2** + **Android**, managed and supervised by [`AI_spider_mommy`](https://github.com/James-R-Marshall/AI_spider_mommy).
+Cozy Cyber-Sanctuary **Calorie-Burning Cookie Clicker & AI World-Builder** for **CMF Watch Pro 2** + **Android**, managed and supervised by [`AI_spider_mommy`](https://github.com/James-R-Marshall/AI_spider_mommy).
 
-## How It Works
-1. **CMF Watch Pro 2 (`suzu.wp2app`, Slot 3)**:
-   - Interactive 15 FPS animated **Suzu** on her floating sky-island.
-   - Reads live 1 Hz **Heart Rate (`HEART`)** to convert real workout calories into **Suzu Sparks (`$`)** with HR-Zone multipliers (`LIGHT 1.25x`, `WARM 1.6x`, `CARDIO 2.3x`, `FRENZY 3.5x`) + Hype combos (`CHEER`) + live **Suzu AI** wrist check-ins (`SUZU AI`).
-   - As you build structures on your phone, miniature versions (`Ramen Stall`, `Neon Bonsai`, `Pixel Arcade`, `Onsen`, `Observatory`, `Sky Castle`) appear behind Suzu on your watch!
-2. **Android Companion (`SuzuWorld.apk`)**:
-   - Animated Floating Cyber-Island viewer showing every unlocked building, drifting clouds, waterfall, and Suzu wandering her sanctuary.
-   - Tracks passive all-day walking steps (`TYPE_STEP_COUNTER`) + syncs live Watch HR calories over BLE **Channel Key `K`** (coexisting peacefully alongside Nothing X and `VoxBridge`).
-   - Full Cookie-Clicker progression shop (7 upgradeable Sanctuary Buildings + 6 Kinetic Gear multipliers) + Suzu AI chat + 1-Tap Watch `.wp2app` BLE installer.
-3. **Spider Mommy Backend (`service/app.py`, Port `8796`)**:
-   - Zero hardcoded credentials or LLM dependencies — routes Suzu AI chat and Watch Vault bootstrap through `AI_spider_mommy`.
+## Core Game Loop
+- **You Burn Calories & Only Buy Upgrades (`⚡`)**:
+  - Real calories burned from live **CMF Watch Pro 2 Heart Rate (`HEART`)** and **24/7 Android Step Tracking (`TYPE_STEP_COUNTER`)** fill both **⚡ Your Upgrade Sparks** and **¤ Suzu's Purse**.
+  - You spend **⚡ Sparks** across 10 repeatable & milestone Cookie-Clicker **Upgrades** (*Kinetic Lace-Ups*, *Wrist Pulse Amplifier*, *Pocket Step Dynamo*, *Cardio Aura Turbine*, *Matcha Overdrive*, *Sky-Sanctuary Singularity*) to multiply how much money every calorie earns!
+- **Only Suzu Upgrades Her World via AI Calls (`¤`)**:
+  - You cannot manually buy buildings — **Suzu herself** calls `AI_spider_mommy` whenever her **Purse (`¤`)** saves up enough money!
+  - Suzu's AI chooses which Sanctuary structure to unlock or level up (*Cozy Cyber-Loft*, *Midnight Ramen Stall*, *Neon Bonsai Garden*, *Retro Pixel Arcade*, *Misty Sky Onsen*, *Starlight Observatory*, *Floating Sky Castle*), picks custom decorations for her island, writes why she chose it in **Suzu's AI Build Diary**, and announces her new creation directly on your watch!

@@ -228,7 +228,32 @@ class IslandCanvasView(
             canvas.drawCircle(gx + 14f, iy - 50f, 18f, paint)
         }
 
-        // 5. Animated Suzu Walking & Jumping in the Foreground Plaza!
+        // 5. Suzu's AI-Chosen Bonus Micro-Decorations!
+        snapshot.aiDecorStyles.forEachIndexed { idx, style ->
+            val dx = cx + ((idx % 5) - 2) * (iw * 0.15f)
+            val dy = iy - 14f
+            when (style) {
+                "sakura" -> {
+                    paint.color = Color.parseColor("#F472B6")
+                    val fall = (frame * 1.2f + idx * 30f) % 55f
+                    canvas.drawCircle(dx, iy - 70f + fall, 4.5f, paint)
+                }
+                "star_chime" -> {
+                    paint.color = Color.parseColor("#FDE047")
+                    canvas.drawCircle(dx, iy - 88f + sin(frame * 0.08f + idx) * 5f, 5.5f, paint)
+                }
+                "holo_cat" -> {
+                    paint.color = Color.parseColor("#38BDF8")
+                    canvas.drawRoundRect(RectF(dx - 8f, dy - 14f, dx + 8f, dy), 4f, 4f, paint)
+                }
+                else -> {
+                    paint.color = Color.parseColor("#FF5A36")
+                    canvas.drawCircle(dx, dy - 18f, 5f, paint)
+                }
+            }
+        }
+
+        // 6. Animated Suzu Walking & Jumping in the Foreground Plaza!
         val suzuX = cx + sin(frame * 0.025f) * (iw * 0.16f)
         val jumpY = if (jumpTicks > 0) {
             jumpTicks--

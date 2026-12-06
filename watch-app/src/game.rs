@@ -118,7 +118,7 @@ impl SuzuGame {
             hud_dirty: true,
             save_dirty: false,
         };
-        let init = b"Burn kcal to build my island!";
+        let init = b"Burn kcal so I can shop via AI!";
         let mut i = 0;
         while i < init.len() {
             g.msg[i] = init[i];
@@ -363,7 +363,13 @@ impl SuzuGame {
                 }
             }
             if let Some(t) = parts.next().and_then(|v| v.parse::<u8>().ok()) {
-                self.world_tier = t.min(6);
+                let capped = t.min(6);
+                if capped > self.world_tier {
+                    self.anim = AnimMode::HappyJump;
+                    self.anim_ticks = 45;
+                    self.spawn_particle(self.suzu_x, 152, 2, 0);
+                }
+                self.world_tier = capped;
             }
             if let Some(m) = parts.next().and_then(|v| v.parse::<u16>().ok()) {
                 self.mult_x100 = m.max(100);

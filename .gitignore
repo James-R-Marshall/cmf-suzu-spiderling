@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+build/
+*.apk
+*.wp2app
+*.keystore
+*.jks
+local.properties
+.gradle/
+android-app/.gradle/
+android-app/app/build/
+android-app/build/
+watch-app/target/
+world_state.json
